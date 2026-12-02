@@ -15,3 +15,9 @@
 
 ## 出題の決まり方
 `docs/config.js` の `startDate` を1問目として、日本時間の日付ごとに順番に出題します（60問で一周）。
+
+## ごほうび動画
+今日の問題に正解した日だけ、1日1回・5分だけ動画を見られます（時間はサーバーに記録するので、開き直しても延びません）。
+- 見られる動画は `docs/config.js` の `rewardVideos` に並べます（YouTubeの動画ID、または再生リストID）
+- 時間を変えるときは、Supabase のシークレット `REWARD_SECONDS`（秒）を追加します。既定は300秒
+- 判定は Edge Function `supabase/functions/reward/`、記録は `rewards` テーブル

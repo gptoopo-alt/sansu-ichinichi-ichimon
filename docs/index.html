@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="1日1問">
 <meta name="theme-color" content="#2f7d5b">
 <title>1日1問 さんすう</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -41,7 +41,7 @@
       <img id="preview" class="preview" alt="" hidden>
       <div id="pass-box" class="pass-box" hidden>
         <label for="passcode">あいことば（さいしょの1回だけ）</label>
-        <input id="passcode" type="password" autocomplete="off" placeholder="あいことばを入れてね">
+        <input id="passcode" type="text" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="あいことばを入れてね">
       </div>
       <button id="check" class="btn accent" disabled>答え合わせ</button>
       <div id="busy" class="busy" hidden aria-live="polite">
@@ -52,6 +52,16 @@
     </div>
 
     <div id="result" class="card result" hidden></div>
+
+    <div id="reward-card" class="card reward" hidden>
+      <h2>🎁 ごほうび</h2>
+      <p id="reward-note" class="note"></p>
+      <div id="reward-choices"></div>
+      <div id="reward-player" hidden>
+        <p class="timer">のこり <b id="reward-time">5:00</b></p>
+        <div class="video-wrap"><iframe id="reward-frame" title="ごほうび動画" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      </div>
+    </div>
   </section>
 
   <section id="view-list" class="view" hidden>
@@ -66,6 +76,6 @@
 </main>
 
 <script src="config.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

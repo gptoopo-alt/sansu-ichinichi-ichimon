@@ -167,6 +167,86 @@
     });
   }
 
+  // ---- ごほうび動画 ----
+  const REWARD_FN = `${cfg.supabaseUrl}/functions/v1/reward`;
+  let rewardTimer = null;
+
+  async function rewardCall(action, video) {
+    const r = await fetch(REWARD_FN, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ action, video, passcode: store.get("passcode") || "" }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.message || "つながりませんでした");
+    return data;
+  }
+
+  const videoKey = (v) => (v.playlist ? `pl:${v.playlist}` : `v:${v.video}`);
+  const videoSrc = (key) => {
+    const base = "https://www.youtube-nocookie.com/embed/";
+    const opts = "rel=0&modestbranding=1&playsinline=1&autoplay=1";
+    return key.startsWith("pl:")
+      ? `${base}videoseries?list=${encodeURIComponent(key.slice(3))}&${opts}`
+      : `${base}${encodeURIComponent(key.slice(2))}?${opts}`;
+  };
+
+  function endReward(msg) {
+    clearInterval(rewardTimer);
+    $("reward-frame").src = "about:blank"; // 再生をとめて動画を消す
+    $("reward-player").hidden = true;
+    $("reward-choices").innerHTML = "";
+    $("reward-note").textContent = msg;
+  }
+
+  function playReward(key, remaining) {
+    $("reward-choices").innerHTML = "";
+    $("reward-note").textContent = "ゆっくり楽しんでね。時間になると自動で終わるよ。";
+    $("reward-player").hidden = false;
+    $("reward-frame").src = videoSrc(key);
+    const endAt = Date.now() + remaining * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      $("reward-time").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+      if (left <= 0) endReward("ごほうびの時間はおしまい。また明日、1問がんばろう！");
+    };
+    clearInterval(rewardTimer);
+    tick();
+    rewardTimer = setInterval(tick, 500);
+  }
+
+  async function refreshReward() {
+    const card = $("reward-card");
+    const list = cfg.rewardVideos || [];
+    if (!list.length || !store.get("passcode") && !$("pass-box").hidden) { card.hidden = true; return; }
+    try {
+      const st = await rewardCall("status");
+      if (!st.eligible) { card.hidden = true; return; }
+      card.hidden = false;
+      if (st.started) {
+        if (st.remaining > 0 && st.video) playReward(st.video, st.remaining);
+        else endReward("きょうのごほうびは見おわったよ。また明日！");
+        return;
+      }
+      $("reward-note").textContent = `正解のごほうび！見たい動画を1つえらんでね（${Math.round(st.seconds / 60)}分だけ・1日1回）`;
+      $("reward-choices").innerHTML = list.map((v, i) => `
+        <button class="choice" data-i="${i}">
+          ${v.video ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(v.video)}/mqdefault.jpg" alt="">` : `<span class="icon">▶</span>`}
+          <span>${esc(v.title)}</span>
+        </button>`).join("");
+      $("reward-choices").querySelectorAll(".choice").forEach((b) => {
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            const s2 = await rewardCall("start", videoKey(list[Number(b.dataset.i)]));
+            if (s2.remaining > 0 && s2.video) playReward(s2.video, s2.remaining);
+            else endReward("きょうのごほうびは見おわったよ。また明日！");
+          } catch (e) { $("reward-note").textContent = e.message; b.disabled = false; }
+        };
+      });
+    } catch { card.hidden = true; }
+  }
+
   function showResult(d) {
     const box = $("result");
     box.hidden = false;
@@ -189,6 +269,7 @@
       ${all ? "" : `<details class="hint"><summary>どうしてもわからないときは（答えと解説）</summary><p>答え：${esc(current.answer)}${esc(current.answer_unit || "")}</p><p>${esc(current.explanation)}</p></details>`}
     `;
     box.scrollIntoView({ behavior: "smooth" });
+    if (all) refreshReward();
   }
 
   // もんだい一覧
@@ -265,6 +346,7 @@
       problems = await api("/problems?select=*&order=seq.asc");
       if (!problems.length) throw new Error("empty");
       renderProblem(todaysProblem(), true);
+      refreshReward();
     } catch {
       $("problem-card").innerHTML = `<p>問題を読みこめませんでした。通信をたしかめて、ページを読みこみなおしてね。</p>`;
     }
