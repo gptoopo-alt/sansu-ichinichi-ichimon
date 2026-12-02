@@ -17,7 +17,8 @@
   const dayIndex = (dateStr) => Math.floor((Date.parse(dateStr) - Date.parse(cfg.startDate)) / 86400e3);
   const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${m}月${dd}日`; };
 
-  let problems = [];
+  let problems = [];     // いま出題している問題（active）
+  let allProblems = [];  // 古い問題もふくむ（きろくの表示用）
   let current = null; // 表示中の問題
   let imageData = null; // { base64, mediaType }
 
@@ -43,9 +44,8 @@
     current = p;
     $("problem-card").innerHTML = `
       <div>${gradeBadge(p)}<span class="badge">${esc(p.unit)}</span></div>
-      ${isToday ? "" : `<p class="note">れんしゅう問題（No.${p.seq}）</p>`}
+      ${isToday ? "" : `<p class="note">れんしゅう問題（No.${p.no}）</p>`}
       <p class="question">${esc(p.question)}</p>
-      ${p.hint ? `<details class="hint"><summary>💡 ヒントを見る</summary><p>${esc(p.hint)}</p></details>` : ""}
       ${isToday ? "" : `<button class="btn ghost" id="back-today">きょうの1問にもどる</button>`}
     `;
     const back = $("back-today");
@@ -283,7 +283,7 @@
     $("problem-list").innerHTML = problems.map((p) => `
       <button class="card item" data-id="${p.id}">
         ${done.has(p.id) ? `<span class="done-mark">💮</span>` : ""}
-        <div class="meta">No.${p.seq} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${p.id === today.id ? "・きょうの問題" : ""}</div>
+        <div class="meta">No.${p.no} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${p.id === today.id ? "・きょうの問題" : ""}</div>
         <div class="q">${esc(p.question)}</div>
       </button>`).join("");
     $("problem-list").querySelectorAll(".item").forEach((el) => {
@@ -307,7 +307,7 @@
       $("history-list").innerHTML = `<div class="card">きろくを読みこめませんでした</div>`;
       return;
     }
-    const byId = Object.fromEntries(problems.map((p) => [p.id, p]));
+    const byId = Object.fromEntries(allProblems.map((p) => [p.id, p]));
     const days = new Set(rows.map((r) => r.study_date));
     const perfect = rows.filter((r) => r.expression_ok && r.answer_ok);
     const exprOk = rows.filter((r) => r.expression_ok).length;
@@ -325,7 +325,7 @@
       const p = byId[r.problem_id];
       const all = r.expression_ok && r.answer_ok;
       return `<div class="card">
-        <div class="meta note">${fmtDate(r.study_date)}・No.${p ? p.seq : "?"} ${p ? esc(p.unit) : ""}</div>
+        <div class="meta note">${fmtDate(r.study_date)}・${p && p.no ? `No.${p.no} ` : ""}${p ? esc(p.unit) : ""}</div>
         <div>${all ? "💮 せいかい" : `式 ${r.expression_ok ? "○" : "△"}／答え ${r.answer_ok ? "○" : "△"}`}</div>
         <div class="note">式：${esc(r.expression_read)}　答え：${esc(r.answer_read)}</div>
       </div>`;
@@ -343,7 +343,9 @@
   async function init() {
     $("today-label").textContent = `${fmtDate(todayJST())}（日本時間）`;
     try {
-      problems = await api("/problems?select=*&order=seq.asc");
+      allProblems = await api("/problems?select=*&order=seq.asc");
+      problems = allProblems.filter((p) => p.active);
+      problems.forEach((p, i) => (p.no = i + 1));
       if (!problems.length) throw new Error("empty");
       renderProblem(todaysProblem(), true);
       refreshReward();
