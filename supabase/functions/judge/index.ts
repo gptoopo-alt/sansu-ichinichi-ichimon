@@ -13,6 +13,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const SYSTEM = `あなたは日本の小学校の算数の先生です。小学5年生の子供が、文章題の「式」と「答え」をノートに手書きし、写真に撮って送ってきます。
+写真には問題と関係のない文字や図が写っていることもあります。その場合は、今回の問題に対する式と答えだけを探して読み取ってください。
 写真から式と答えを読み取り、次の基準で判定してください。
 
 - expression_ok: 式が問題の場面を正しく表していれば true。模範の式と同じ形である必要はありません。
@@ -44,11 +45,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   const passcode = Deno.env.get("APP_PASSCODE");
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  console.log(`secrets: api_key=${apiKey ? "set" : "missing"} passcode=${passcode ? "set" : "missing"}`);
+
   if (passcode && req.headers.get("x-passcode") !== passcode) {
     return json({ error: "passcode", message: "あいことばがちがいます" }, 401);
   }
 
-  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "config", message: "判定の準備がまだできていません（APIキー未設定）" }, 503);
 
   let body: { problem_id?: number; image_base64?: string; media_type?: string; study_date?: string };
