@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="1日1問">
 <meta name="theme-color" content="#2f7d5b">
 <title>1日1問 さんすう</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -39,6 +39,10 @@
         <input id="photo" type="file" accept="image/*" capture="environment" hidden>
       </label>
       <img id="preview" class="preview" alt="" hidden>
+      <div id="pass-box" class="pass-box" hidden>
+        <label for="passcode">あいことば（さいしょの1回だけ）</label>
+        <input id="passcode" type="password" autocomplete="off" placeholder="あいことばを入れてね">
+      </div>
       <button id="check" class="btn accent" disabled>答え合わせ</button>
       <p id="status" class="status"></p>
     </div>
@@ -58,6 +62,6 @@
 </main>
 
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

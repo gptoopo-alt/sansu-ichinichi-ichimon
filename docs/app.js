@@ -99,34 +99,49 @@
     }
   });
 
+  const passBox = $("pass-box"), passInput = $("passcode");
+  if (!store.get("passcode")) passBox.hidden = false;
+
   $("check").addEventListener("click", async () => {
     if (!imageData || !current) return;
-    let passcode = store.get("passcode") || "";
+    let passcode = store.get("passcode") || passInput.value.trim();
+    if (!passcode && !passBox.hidden) {
+      $("status").textContent = "あいことばを入れてね";
+      passInput.focus();
+      return;
+    }
     $("check").disabled = true;
     $("status").textContent = "せんせいが見ています… ✏️（10〜30秒くらい）";
     try {
-      let r = await send(passcode);
+      const r = await send(passcode);
       if (r.status === 401) {
-        passcode = prompt("あいことばを入れてください") || "";
-        if (!passcode) throw { message: "あいことばが必要です" };
-        r = await send(passcode);
-        if (r.status === 401) { store.del("passcode"); throw { message: "あいことばがちがうみたい" }; }
+        store.del("passcode");
+        passBox.hidden = false;
+        passInput.value = "";
+        passInput.focus();
+        throw { message: "あいことばを入れてね（ちがっているかも）" };
       }
-      store.set("passcode", passcode);
+      if (passcode) store.set("passcode", passcode);
       const data = await r.json();
       if (!r.ok) throw { message: data.message || "エラーが起きました" };
+      passBox.hidden = true;
       showResult(data);
       $("status").textContent = "";
     } catch (err) {
-      $("status").textContent = err.message && !/fetch/i.test(err.message) ? err.message : "つながりませんでした。もう一度ためしてね";
+      $("status").textContent = err.name === "AbortError"
+        ? "時間がかかりすぎました。もう一度ためしてね"
+        : err.message && !/fetch|load failed/i.test(err.message) ? err.message : "つながりませんでした。もう一度ためしてね";
     } finally {
       $("check").disabled = !imageData;
     }
   });
 
   function send(passcode) {
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), 90000);
     return fetch(FN, {
       method: "POST",
+      signal: ctrl.signal,
       headers: { ...headers, "Content-Type": "application/json", "x-passcode": passcode },
       body: JSON.stringify({
         problem_id: current.id,

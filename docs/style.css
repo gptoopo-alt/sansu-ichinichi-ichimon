@@ -95,3 +95,6 @@ ol { margin: 0 0 12px; padding-left: 1.4em; }
 .note { margin: 0; color: var(--sub); font-size: 15px; }
 .loading { color: var(--sub); }
 .big { font-size: 48px; text-align: center; margin: 0; line-height: 1.2; }
+.pass-box { margin-top: 12px; }
+.pass-box label { display: block; font-size: 14px; color: var(--sub); }
+.pass-box input { width: 100%; font: inherit; font-size: 18px; padding: 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); margin-top: 4px; }
