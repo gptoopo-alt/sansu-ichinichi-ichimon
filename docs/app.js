@@ -1,0 +1,243 @@
+(() => {
+  const cfg = window.APP_CONFIG;
+  const REST = `${cfg.supabaseUrl}/rest/v1`;
+  const FN = `${cfg.supabaseUrl}/functions/v1/judge`;
+  const headers = { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}` };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // 日本時間の今日の日付 YYYY-MM-DD
+  const todayJST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const dayIndex = (dateStr) => Math.floor((Date.parse(dateStr) - Date.parse(cfg.startDate)) / 86400e3);
+  const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${m}月${dd}日`; };
+
+  let problems = [];
+  let current = null; // 表示中の問題
+  let imageData = null; // { base64, mediaType }
+
+  async function api(path) {
+    const r = await fetch(`${REST}${path}`, { headers });
+    if (!r.ok) throw new Error(`load failed ${r.status}`);
+    return r.json();
+  }
+
+  function todaysProblem() {
+    const n = problems.length;
+    const idx = ((dayIndex(todayJST()) % n) + n) % n;
+    return problems[idx];
+  }
+
+  function gradeBadge(p) {
+    return p.grade === 4
+      ? `<span class="badge g4">4年のふくしゅう</span>`
+      : `<span class="badge">5年</span>`;
+  }
+
+  function renderProblem(p, isToday) {
+    current = p;
+    $("problem-card").innerHTML = `
+      <div>${gradeBadge(p)}<span class="badge">${esc(p.unit)}</span></div>
+      ${isToday ? "" : `<p class="note">れんしゅう問題（No.${p.seq}）</p>`}
+      <p class="question">${esc(p.question)}</p>
+      ${p.hint ? `<details class="hint"><summary>💡 ヒントを見る</summary><p>${esc(p.hint)}</p></details>` : ""}
+      ${isToday ? "" : `<button class="btn ghost" id="back-today">きょうの1問にもどる</button>`}
+    `;
+    const back = $("back-today");
+    if (back) back.onclick = () => renderProblem(todaysProblem(), true);
+    resetAnswer();
+  }
+
+  function resetAnswer() {
+    imageData = null;
+    $("photo").value = "";
+    $("preview").hidden = true;
+    $("check").disabled = true;
+    $("status").textContent = "";
+    $("result").hidden = true;
+  }
+
+  // 写真を縮小して JPEG の base64 にする（iPhone の大きな写真でも送れるように）
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1600;
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.naturalWidth * scale);
+        c.height = Math.round(img.naturalHeight * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        const dataUrl = c.toDataURL("image/jpeg", 0.85);
+        resolve({ dataUrl, base64: dataUrl.split(",")[1], mediaType: "image/jpeg" });
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image")); };
+      img.src = url;
+    });
+  }
+
+  $("photo").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    $("status").textContent = "写真をじゅんび中…";
+    $("result").hidden = true;
+    try {
+      imageData = await shrink(file);
+      $("preview").src = imageData.dataUrl;
+      $("preview").hidden = false;
+      $("check").disabled = false;
+      $("status").textContent = "式と答えがはっきり写っていたら「答え合わせ」をおしてね";
+    } catch {
+      $("status").textContent = "写真を読みこめませんでした。もう一度とってね";
+    }
+  });
+
+  $("check").addEventListener("click", async () => {
+    if (!imageData || !current) return;
+    let passcode = store.get("passcode") || "";
+    $("check").disabled = true;
+    $("status").textContent = "せんせいが見ています… ✏️（10〜30秒くらい）";
+    try {
+      let r = await send(passcode);
+      if (r.status === 401) {
+        passcode = prompt("あいことばを入れてください") || "";
+        if (!passcode) throw { message: "あいことばが必要です" };
+        r = await send(passcode);
+        if (r.status === 401) { store.del("passcode"); throw { message: "あいことばがちがうみたい" }; }
+      }
+      store.set("passcode", passcode);
+      const data = await r.json();
+      if (!r.ok) throw { message: data.message || "エラーが起きました" };
+      showResult(data);
+      $("status").textContent = "";
+    } catch (err) {
+      $("status").textContent = err.message && !/fetch/i.test(err.message) ? err.message : "つながりませんでした。もう一度ためしてね";
+    } finally {
+      $("check").disabled = !imageData;
+    }
+  });
+
+  function send(passcode) {
+    return fetch(FN, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", "x-passcode": passcode },
+      body: JSON.stringify({
+        problem_id: current.id,
+        image_base64: imageData.base64,
+        media_type: imageData.mediaType,
+        study_date: todayJST(),
+      }),
+    });
+  }
+
+  function showResult(d) {
+    const box = $("result");
+    box.hidden = false;
+    if (!d.readable) {
+      box.innerHTML = `<p class="big">📷</p><h2>うまく読めなかったよ</h2><div class="feedback">${esc(d.feedback)}</div>`;
+      box.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const all = d.expression_ok && d.answer_ok;
+    const mark = (ok) => (ok ? `<span class="ok">○ せいかい</span>` : `<span class="ng">△ もう一度</span>`);
+    box.innerHTML = `
+      <p class="big">${all ? "💮" : "🤔"}</p>
+      <h2>${all ? "よくできました！" : "おしい！見なおしてみよう"}</h2>
+      <div class="row"><span>読みとった式</span><span>${esc(d.expression_read)}</span></div>
+      <div class="row"><span>式</span>${mark(d.expression_ok)}</div>
+      <div class="row"><span>読みとった答え</span><span>${esc(d.answer_read)}</span></div>
+      <div class="row"><span>答え</span>${mark(d.answer_ok)}</div>
+      <div class="feedback">${esc(d.feedback)}</div>
+      ${all && d.explanation ? `<div class="explain"><b>かいせつ</b><p>${esc(d.explanation)}</p></div>` : ""}
+      ${all ? "" : `<details class="hint"><summary>どうしてもわからないときは（答えと解説）</summary><p>答え：${esc(current.answer)}${esc(current.answer_unit || "")}</p><p>${esc(current.explanation)}</p></details>`}
+    `;
+    box.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // もんだい一覧
+  async function renderList() {
+    let done = new Set();
+    try {
+      const rows = await api("/attempts?select=problem_id&expression_ok=eq.true&answer_ok=eq.true");
+      done = new Set(rows.map((r) => r.problem_id));
+    } catch {}
+    const today = todaysProblem();
+    $("problem-list").innerHTML = problems.map((p) => `
+      <button class="card item" data-id="${p.id}">
+        ${done.has(p.id) ? `<span class="done-mark">💮</span>` : ""}
+        <div class="meta">No.${p.seq} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${p.id === today.id ? "・きょうの問題" : ""}</div>
+        <div class="q">${esc(p.question)}</div>
+      </button>`).join("");
+    $("problem-list").querySelectorAll(".item").forEach((el) => {
+      el.onclick = () => {
+        const p = problems.find((x) => x.id === Number(el.dataset.id));
+        show("today");
+        renderProblem(p, p.id === today.id);
+        window.scrollTo({ top: 0 });
+      };
+    });
+  }
+
+  // きろく
+  async function renderHistory() {
+    $("history-list").innerHTML = `<p class="loading">よみこみ中…</p>`;
+    $("stats").innerHTML = "";
+    let rows = [];
+    try {
+      rows = await api("/attempts?select=*&order=created_at.desc&limit=200");
+    } catch {
+      $("history-list").innerHTML = `<div class="card">きろくを読みこめませんでした</div>`;
+      return;
+    }
+    const byId = Object.fromEntries(problems.map((p) => [p.id, p]));
+    const days = new Set(rows.map((r) => r.study_date));
+    const perfect = rows.filter((r) => r.expression_ok && r.answer_ok);
+    const exprOk = rows.filter((r) => r.expression_ok).length;
+    $("stats").innerHTML = `
+      <div class="stat-row">
+        <div><b>${days.size}</b>日 とりくんだ</div>
+        <div><b>${new Set(perfect.map((r) => r.problem_id)).size}</b>問 クリア</div>
+        <div><b>${rows.length ? Math.round((exprOk / rows.length) * 100) : 0}</b>% 式が正しい</div>
+      </div>`;
+    if (!rows.length) {
+      $("history-list").innerHTML = `<div class="card"><p class="note">まだきろくがありません。きょうの1問にチャレンジしよう！</p></div>`;
+      return;
+    }
+    $("history-list").innerHTML = rows.map((r) => {
+      const p = byId[r.problem_id];
+      const all = r.expression_ok && r.answer_ok;
+      return `<div class="card">
+        <div class="meta note">${fmtDate(r.study_date)}・No.${p ? p.seq : "?"} ${p ? esc(p.unit) : ""}</div>
+        <div>${all ? "💮 せいかい" : `式 ${r.expression_ok ? "○" : "△"}／答え ${r.answer_ok ? "○" : "△"}`}</div>
+        <div class="note">式：${esc(r.expression_read)}　答え：${esc(r.answer_read)}</div>
+      </div>`;
+    }).join("");
+  }
+
+  function show(view) {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
+    document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== `view-${view}`));
+    if (view === "list") renderList();
+    if (view === "history") renderHistory();
+  }
+  document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => show(t.dataset.view)));
+
+  async function init() {
+    $("today-label").textContent = `${fmtDate(todayJST())}（日本時間）`;
+    try {
+      problems = await api("/problems?select=*&order=seq.asc");
+      if (!problems.length) throw new Error("empty");
+      renderProblem(todaysProblem(), true);
+    } catch {
+      $("problem-card").innerHTML = `<p>問題を読みこめませんでした。通信をたしかめて、ページを読みこみなおしてね。</p>`;
+    }
+  }
+  init();
+})();

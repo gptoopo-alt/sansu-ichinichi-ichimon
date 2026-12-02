@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="1日1問">
+<meta name="theme-color" content="#2f7d5b">
+<title>1日1問 さんすう</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>1日1問 さんすう</h1>
+  <p id="today-label" class="date"></p>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-view="today">きょうの1問</button>
+  <button class="tab" data-view="list">もんだい一覧</button>
+  <button class="tab" data-view="history">きろく</button>
+</nav>
+
+<main>
+  <section id="view-today" class="view">
+    <div id="problem-card" class="card">
+      <p class="loading">よみこみ中…</p>
+    </div>
+
+    <div class="card steps">
+      <h2>やりかた</h2>
+      <ol>
+        <li>ノートに<b>式</b>と<b>答え</b>を書く</li>
+        <li>下のボタンで写真をとる</li>
+        <li>「答え合わせ」をおす</li>
+      </ol>
+      <label class="btn primary camera">
+        📷 写真をとる
+        <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      </label>
+      <img id="preview" class="preview" alt="" hidden>
+      <button id="check" class="btn accent" disabled>答え合わせ</button>
+      <p id="status" class="status"></p>
+    </div>
+
+    <div id="result" class="card result" hidden></div>
+  </section>
+
+  <section id="view-list" class="view" hidden>
+    <div class="card"><p class="note">ほかの日の問題にもチャレンジできます。えらぶと「きょうの1問」の画面で出ます。</p></div>
+    <div id="problem-list"></div>
+  </section>
+
+  <section id="view-history" class="view" hidden>
+    <div id="stats" class="card"></div>
+    <div id="history-list"></div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
