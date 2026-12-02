@@ -273,7 +273,6 @@
       <div class="row"><span>答え</span>${mark(d.answer_ok)}</div>
       ${where ? `<div class="check-point">👀 見なおすところ<br><b>${esc(where)}</b></div>` : ""}
       <div class="feedback">${esc(d.feedback)}</div>
-      ${all && d.explanation ? `<div class="explain"><b>かいせつ</b><p>${esc(d.explanation)}</p></div>` : ""}
       ${all ? "" : `<button class="btn ghost" id="retry">もう一度書いて、撮りなおす</button>`}
     `;
     const retry = $("retry");
