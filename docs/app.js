@@ -99,6 +99,18 @@
     }
   });
 
+  const BUSY_MSGS = ["せんせいが見ています…", "式を読んでいます…", "答えをたしかめています…", "もう少しまってね…"];
+  let busyTimer = null;
+  function setBusy(on) {
+    $("busy").hidden = !on;
+    clearInterval(busyTimer);
+    if (on) {
+      let i = 0;
+      $("busy-msg").textContent = BUSY_MSGS[0];
+      busyTimer = setInterval(() => { i = Math.min(i + 1, BUSY_MSGS.length - 1); $("busy-msg").textContent = BUSY_MSGS[i]; }, 6000);
+    }
+  }
+
   const passBox = $("pass-box"), passInput = $("passcode");
   if (!store.get("passcode")) passBox.hidden = false;
 
@@ -111,7 +123,8 @@
       return;
     }
     $("check").disabled = true;
-    $("status").textContent = "せんせいが見ています… ✏️（10〜30秒くらい）";
+    $("status").textContent = "";
+    setBusy(true);
     try {
       const r = await send(passcode);
       if (r.status === 401) {
@@ -132,6 +145,7 @@
         ? "時間がかかりすぎました。もう一度ためしてね"
         : err.message && !/fetch|load failed/i.test(err.message) ? err.message : "つながりませんでした。もう一度ためしてね";
     } finally {
+      setBusy(false);
       $("check").disabled = !imageData;
     }
   });
