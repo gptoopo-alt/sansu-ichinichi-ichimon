@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-passcode",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -48,17 +48,17 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   console.log(`secrets: api_key=${apiKey ? "set" : "missing"} passcode=${passcode ? "set" : "missing"}`);
 
-  if (passcode && req.headers.get("x-passcode") !== passcode) {
-    return json({ error: "passcode", message: "あいことばがちがいます" }, 401);
-  }
-
   if (!apiKey) return json({ error: "config", message: "判定の準備がまだできていません（APIキー未設定）" }, 503);
 
-  let body: { problem_id?: number; image_base64?: string; media_type?: string; study_date?: string };
+  let body: { problem_id?: number; image_base64?: string; media_type?: string; study_date?: string; passcode?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: "bad_request" }, 400);
+  }
+  // 合言葉は日本語でも通るよう、HTTPヘッダーではなく本文で受け取り、正規化して比較する
+  if (passcode && (body.passcode ?? "").trim().normalize("NFC") !== passcode.trim().normalize("NFC")) {
+    return json({ error: "passcode", message: "あいことばがちがいます" }, 401);
   }
   const { problem_id, image_base64, study_date } = body;
   const media_type = body.media_type ?? "image/jpeg";

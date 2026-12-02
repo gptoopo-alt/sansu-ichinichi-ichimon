@@ -156,12 +156,13 @@
     return fetch(FN, {
       method: "POST",
       signal: ctrl.signal,
-      headers: { ...headers, "Content-Type": "application/json", "x-passcode": passcode },
+      headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify({
         problem_id: current.id,
         image_base64: imageData.base64,
         media_type: imageData.mediaType,
         study_date: todayJST(),
+        passcode,
       }),
     });
   }
