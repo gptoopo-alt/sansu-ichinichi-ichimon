@@ -257,17 +257,27 @@
     }
     const all = d.expression_ok && d.answer_ok;
     const mark = (ok) => (ok ? `<span class="ok">○ せいかい</span>` : `<span class="ng">△ もう一度</span>`);
+    // まちがえたときは「どの部分を見直すか」だけを伝える（正しい式や答えは見せない）
+    const CHECK = {
+      expression: "式：問題の意味に合っているかな？",
+      calculation: "計算：式はいいね。計算のとちゅうを見直そう",
+      answer_form: "答えの書き方：単位やあまりなどを見直そう",
+    };
+    const where = !all ? CHECK[d.mistake_type] || CHECK.calculation : "";
     box.innerHTML = `
       <p class="big">${all ? "💮" : "🤔"}</p>
-      <h2>${all ? "よくできました！" : "おしい！見なおしてみよう"}</h2>
+      <h2>${all ? "よくできました！" : "おしい！自分で見なおしてみよう"}</h2>
       <div class="row"><span>読みとった式</span><span>${esc(d.expression_read)}</span></div>
       <div class="row"><span>式</span>${mark(d.expression_ok)}</div>
       <div class="row"><span>読みとった答え</span><span>${esc(d.answer_read)}</span></div>
       <div class="row"><span>答え</span>${mark(d.answer_ok)}</div>
+      ${where ? `<div class="check-point">👀 見なおすところ<br><b>${esc(where)}</b></div>` : ""}
       <div class="feedback">${esc(d.feedback)}</div>
       ${all && d.explanation ? `<div class="explain"><b>かいせつ</b><p>${esc(d.explanation)}</p></div>` : ""}
-      ${all ? "" : `<details class="hint"><summary>どうしてもわからないときは（答えと解説）</summary><p>答え：${esc(current.answer)}${esc(current.answer_unit || "")}</p><p>${esc(current.explanation)}</p></details>`}
+      ${all ? "" : `<button class="btn ghost" id="retry">もう一度書いて、撮りなおす</button>`}
     `;
+    const retry = $("retry");
+    if (retry) retry.onclick = () => { resetAnswer(); window.scrollTo({ top: 0, behavior: "smooth" }); };
     box.scrollIntoView({ behavior: "smooth" });
     if (all) refreshReward();
   }

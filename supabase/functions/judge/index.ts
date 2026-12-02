@@ -24,18 +24,24 @@ const SYSTEM = `あなたは日本の小学校の算数の先生です。小学5
   単位を書き忘れているだけなら answer_ok は true のままにして、コメントで単位を書くように伝えてください。
   あまりのある問題では、あまりも合っている必要があります。
 - 文字が読めない、写真がぼやけている、算数の答えが写っていない場合は readable を false にし、撮り直しをやさしくお願いしてください。
-- feedback: 子供に向けた、やさしく前向きなコメントを2〜3文で。まちがいがあれば、どこを見直せばよいかヒントを出してください（正しい答えそのものは言わないこと）。全部正しければしっかりほめてください。漢字は小学4年生までに習うものを使い、むずかしい言葉はさけてください。`;
+- mistake_type: 次のどれか1つを選んでください。
+  ok（式も答えも正しい）／expression（式が問題の意味に合っていない、または式が書かれていない）／calculation（式は合っているが、計算がまちがっている）／answer_form（式も計算も合っているが、単位・あまり・答え方の書き方がちがう）／unreadable（読み取れない）。
+- feedback: 子供に向けた、やさしい短いコメントを1〜2文で書いてください。全部正しければ、しっかりほめてください。
+  まちがいがあるときは、「どの部分を見直すとよいか」だけを短く伝えてください（例：「式を立てるところをもう一度考えてみよう」「式はいいね。計算のとちゅうを見直してみよう」「単位を見直してみよう」）。
+  正しい式、正しい答え、答えに近づく数、解き方の手順は書かないでください。子供が自分でまちがいに気づけることが目的です。
+  漢字は小学4年生までに習うものを使い、むずかしい言葉はさけてください。`;
 
 const schema = {
   type: "object",
   additionalProperties: false,
-  required: ["readable", "expression_read", "answer_read", "expression_ok", "answer_ok", "feedback"],
+  required: ["readable", "expression_read", "answer_read", "expression_ok", "answer_ok", "mistake_type", "feedback"],
   properties: {
     readable: { type: "boolean", description: "式と答えが読み取れたか" },
     expression_read: { type: "string", description: "写真から読み取った式（そのまま書き写す）" },
     answer_read: { type: "string", description: "写真から読み取った答え（単位も含めて）" },
     expression_ok: { type: "boolean" },
     answer_ok: { type: "boolean" },
+    mistake_type: { type: "string", enum: ["ok", "expression", "calculation", "answer_form", "unreadable"] },
     feedback: { type: "string", description: "子供へのコメント" },
   },
 };
@@ -103,6 +109,11 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const text = (response.content as any[]).filter((b) => b.type === "text").map((b) => b.text).join("");
     result = JSON.parse(text);
+    // 式と答えの判定から、見直す場所の種類をそろえる（モデルの返事とずれたときの保険）
+    if (!result.readable) result.mistake_type = "unreadable";
+    else if (result.expression_ok && result.answer_ok) result.mistake_type = "ok";
+    else if (!result.expression_ok) result.mistake_type = "expression";
+    else if (result.mistake_type !== "answer_form") result.mistake_type = "calculation";
   } catch (e) {
     console.error("claude error", e);
     return json({ error: "ai_error", message: "判定でエラーが起きました。少し待ってからもう一度ためしてね" }, 502);
