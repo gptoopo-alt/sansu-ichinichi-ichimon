@@ -9,10 +9,10 @@ window.APP_CONFIG = {
   // ごほうび動画（正解した日に、1日1回・5分だけ見られる）。見られる動画はここに並べて差し替える。
   //   動画      : { title: "名前", video: "YouTubeの動画ID" }      例) https://youtu.be/aqz-KE-bpKQ の aqz-KE-bpKQ
   //   再生リスト: { title: "名前", playlist: "再生リストID" }       例) ...?list=PLxxxx の PLxxxx
+  // チャンネルの「アップロード動画」リスト（チャンネルID UCxxxx の UC を UU にしたID）を使うと、新しい動画が先頭に来ます。
   // 時間（秒）は Supabase 側の REWARD_SECONDS（既定300秒）で決まります。
-  // ※ いまは仮の動画です。
   rewardVideos: [
-    { title: "ビッグ・バック・バニー（仮）", video: "aqz-KE-bpKQ" },
-    { title: "Me at the zoo（仮）", video: "jNQXAC9IVRw" },
+    { title: "カラフルピーチ（最新）", playlist: "UUh7bThzNArch6TgoHB1HVhA" },
+    { title: "ちろぴの（最新）", playlist: "UUX2fYWaYhi7J1yMaK0M8Amw" },
   ],
 };
