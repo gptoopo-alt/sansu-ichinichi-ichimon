@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="1日1問">
-<meta name="theme-color" content="#2f7d5b">
+<meta name="theme-color" content="#21a07c">
 <title>1日1問 さんすう</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="top">
-  <h1>1日1問 さんすう</h1>
-  <p id="today-label" class="date"></p>
+  <div class="top-inner">
+    <span class="logo" aria-hidden="true">✏️</span>
+    <div>
+      <h1>1日1問 <span>さんすう</span></h1>
+      <p id="today-label" class="date"></p>
+    </div>
+  </div>
 </header>
 
 <nav class="tabs" role="tablist">
-  <button class="tab active" data-view="today">きょうの1問</button>
-  <button class="tab" data-view="list">もんだい一覧</button>
-  <button class="tab" data-view="history">きろく</button>
+  <button class="tab active" data-view="today"><span class="ti" aria-hidden="true">📝</span>きょうの1問</button>
+  <button class="tab" data-view="list"><span class="ti" aria-hidden="true">📚</span>もんだい一覧</button>
+  <button class="tab" data-view="history"><span class="ti" aria-hidden="true">🏅</span>きろく</button>
 </nav>
 
 <main>
@@ -29,10 +34,10 @@
 
     <div class="card steps">
       <h2>やりかた</h2>
-      <ol>
-        <li>ノートに<b>式</b>と<b>答え</b>を書く</li>
-        <li>下のボタンで写真をとる</li>
-        <li>「答え合わせ」をおす</li>
+      <ol class="howto">
+        <li><span class="num">1</span><span>ノートに<b>式</b>と<b>答え</b>を書く</span></li>
+        <li><span class="num">2</span><span>下のボタンで写真をとる</span></li>
+        <li><span class="num">3</span><span>「答え合わせ」をおす</span></li>
       </ol>
       <label class="btn primary camera">
         📷 写真をとる
@@ -43,9 +48,10 @@
         <label for="passcode">あいことば（さいしょの1回だけ）</label>
         <input id="passcode" type="text" lang="ja" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="あいことばを入れてね">
       </div>
-      <button id="check" class="btn accent" disabled>答え合わせ</button>
+      <button id="check" class="btn accent" disabled>✅ 答え合わせ</button>
       <div id="busy" class="busy" hidden aria-live="polite">
         <div class="writing"><span class="pencil">✏️</span><span class="line"></span></div>
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
         <p id="busy-msg">せんせいが見ています…</p>
       </div>
       <p id="status" class="status"></p>
@@ -65,7 +71,7 @@
   </section>
 
   <section id="view-list" class="view" hidden>
-    <div class="card"><p class="note">ほかの日の問題にもチャレンジできます。えらぶと「きょうの1問」の画面で出ます。</p></div>
+    <div class="card intro"><p class="note">ほかの日の問題にもチャレンジできます。えらぶと「きょうの1問」の画面で出ます。</p></div>
     <div id="problem-list"></div>
   </section>
 
@@ -76,6 +82,6 @@
 </main>
 
 <script src="config.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
