@@ -43,8 +43,10 @@
   function renderProblem(p, isToday) {
     current = p;
     $("problem-card").innerHTML = `
-      <div>${gradeBadge(p)}<span class="badge">${esc(p.unit)}</span></div>
-      ${isToday ? "" : `<p class="note">れんしゅう問題（No.${p.no}）</p>`}
+      <div class="q-head">
+        <span class="q-label">${isToday ? "きょうの もんだい" : `れんしゅう No.${p.no}`}</span>
+      </div>
+      <div class="badges">${gradeBadge(p)}<span class="badge unit">${esc(p.unit)}</span></div>
       <p class="question">${esc(p.question)}</p>
       ${isToday ? "" : `<button class="btn ghost" id="back-today">きょうの1問にもどる</button>`}
     `;
@@ -250,7 +252,9 @@
   function showResult(d) {
     const box = $("result");
     box.hidden = false;
+    box.classList.remove("is-ok", "is-retry", "is-unread");
     if (!d.readable) {
+      box.classList.add("is-unread");
       box.innerHTML = `<p class="big">📷</p><h2>うまく読めなかったよ</h2><div class="feedback">${esc(d.feedback)}</div>`;
       box.scrollIntoView({ behavior: "smooth" });
       return;
@@ -264,8 +268,13 @@
       answer_form: "答えの書き方：単位やあまりなどを見直そう",
     };
     const where = !all ? CHECK[d.mistake_type] || CHECK.calculation : "";
+    box.classList.add(all ? "is-ok" : "is-retry");
+    const confetti = all
+      ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>`
+      : "";
     box.innerHTML = `
-      <p class="big">${all ? "💮" : "🤔"}</p>
+      ${confetti}
+      <p class="big stamp">${all ? "💮" : "🤔"}</p>
       <h2>${all ? "よくできました！" : "おしい！自分で見なおしてみよう"}</h2>
       <div class="row"><span>読みとった式</span><span>${esc(d.expression_read)}</span></div>
       <div class="row"><span>式</span>${mark(d.expression_ok)}</div>
@@ -290,7 +299,7 @@
     } catch {}
     const today = todaysProblem();
     $("problem-list").innerHTML = problems.map((p) => `
-      <button class="card item" data-id="${p.id}">
+      <button class="card item${p.id === today.id ? " is-today" : ""}${done.has(p.id) ? " is-done" : ""}" data-id="${p.id}">
         ${done.has(p.id) ? `<span class="done-mark">💮</span>` : ""}
         <div class="meta">No.${p.no} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${p.id === today.id ? "・きょうの問題" : ""}</div>
         <div class="q">${esc(p.question)}</div>
@@ -322,9 +331,9 @@
     const exprOk = rows.filter((r) => r.expression_ok).length;
     $("stats").innerHTML = `
       <div class="stat-row">
-        <div><b>${days.size}</b>日 とりくんだ</div>
-        <div><b>${new Set(perfect.map((r) => r.problem_id)).size}</b>問 クリア</div>
-        <div><b>${rows.length ? Math.round((exprOk / rows.length) * 100) : 0}</b>% 式が正しい</div>
+        <div class="s-days"><span class="si" aria-hidden="true">📅</span><b>${days.size}</b>日 とりくんだ</div>
+        <div class="s-clear"><span class="si" aria-hidden="true">💮</span><b>${new Set(perfect.map((r) => r.problem_id)).size}</b>問 クリア</div>
+        <div class="s-rate"><span class="si" aria-hidden="true">🎯</span><b>${rows.length ? Math.round((exprOk / rows.length) * 100) : 0}</b>% 式が正しい</div>
       </div>`;
     if (!rows.length) {
       $("history-list").innerHTML = `<div class="card"><p class="note">まだきろくがありません。きょうの1問にチャレンジしよう！</p></div>`;
@@ -333,7 +342,7 @@
     $("history-list").innerHTML = rows.map((r) => {
       const p = byId[r.problem_id];
       const all = r.expression_ok && r.answer_ok;
-      return `<div class="card">
+      return `<div class="card log ${all ? "is-ok" : "is-retry"}">
         <div class="meta note">${fmtDate(r.study_date)}・${p && p.no ? `No.${p.no} ` : ""}${p ? esc(p.unit) : ""}</div>
         <div>${all ? "💮 せいかい" : `式 ${r.expression_ok ? "○" : "△"}／答え ${r.answer_ok ? "○" : "△"}`}</div>
         <div class="note">式：${esc(r.expression_read)}　答え：${esc(r.answer_read)}</div>
