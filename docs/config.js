@@ -12,7 +12,10 @@ window.APP_CONFIG = {
   // チャンネルの「アップロード動画」リスト（チャンネルID UCxxxx の UC を UU にしたID）を使うと、新しい動画が先頭に来ます。
   // 時間（秒）は Supabase 側の REWARD_SECONDS（既定300秒）で決まります。
   rewardVideos: [
-    { title: "カラフルピーチ（最新）", playlist: "UUh7bThzNArch6TgoHB1HVhA" },
-    { title: "ちろぴの（最新）", playlist: "UUX2fYWaYhi7J1yMaK0M8Amw" },
+    // パラ高（私立パラの丸高校 @parako）の再生数が多い動画
+    { title: "パラ高：しれっとすげぇこと言ってるギャル", video: "kaWbzrajWwU" },
+    { title: "パラ高：クラス全員犯人だった", video: "KnBhQ-oh2Mw" },
+    { title: "パラ高：バ先でも無双するギャル", video: "PMsDRAeQwlM" },
+    { title: "パラ高：反抗期全然こないギャル", video: "pbPUZ7X5moo" },
   ],
 };
