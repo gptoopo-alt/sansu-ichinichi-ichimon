@@ -6,11 +6,15 @@ window.APP_CONFIG = {
   // 出題の起点日（この日が1問目）
   startDate: "2026-12-02",
 
-  // ごほうび動画（正解した日に、1日1回・5分だけ見られる）。見られる動画はここに並べて差し替える。
+  // きょうの問題数と、ごほうびのしめきり（日本時間）。表示用。実際の判定は Supabase の reward 関数（GOAL / DEADLINE）。
+  dailyGoal: 5,
+  deadline: "20:50",
+
+  // ごほうび動画（しめきりまでに5問正解した日に、1日1回・10分だけ見られる）。見られる動画はここに並べて差し替える。
   //   動画      : { title: "名前", video: "YouTubeの動画ID" }      例) https://youtu.be/aqz-KE-bpKQ の aqz-KE-bpKQ
   //   再生リスト: { title: "名前", playlist: "再生リストID" }       例) ...?list=PLxxxx の PLxxxx
   // チャンネルの「アップロード動画」リスト（チャンネルID UCxxxx の UC を UU にしたID）を使うと、新しい動画が先頭に来ます。
-  // 時間（秒）は Supabase 側の REWARD_SECONDS（既定300秒）で決まります。
+  // 時間は Supabase 側の reward 関数の SECONDS（600秒＝10分）で決まります。
   rewardVideos: [
     // パラ高（私立パラの丸高校 @parako）の再生数が多い動画
     { title: "パラ高：しれっとすげぇこと言ってるギャル", video: "kaWbzrajWwU" },

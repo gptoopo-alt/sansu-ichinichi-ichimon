@@ -6,28 +6,29 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="1日1問">
 <meta name="theme-color" content="#21a07c">
-<title>1日1問 さんすう</title>
-<link rel="stylesheet" href="style.css?v=10">
+<title>まいにち さんすう</title>
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
   <div class="top-inner">
     <span class="logo" aria-hidden="true">✏️</span>
     <div>
-      <h1>1日1問 <span>さんすう</span></h1>
+      <h1>まいにち <span>さんすう</span></h1>
       <p id="today-label" class="date"></p>
     </div>
   </div>
 </header>
 
 <nav class="tabs" role="tablist">
-  <button class="tab active" data-view="today"><span class="ti" aria-hidden="true">📝</span>きょうの1問</button>
+  <button class="tab active" data-view="today"><span class="ti" aria-hidden="true">📝</span>きょうの5問</button>
   <button class="tab" data-view="list"><span class="ti" aria-hidden="true">📚</span>もんだい一覧</button>
   <button class="tab" data-view="history"><span class="ti" aria-hidden="true">🏅</span>きろく</button>
 </nav>
 
 <main>
   <section id="view-today" class="view">
+    <div id="goal-card" class="card goal"></div>
     <div id="problem-card" class="card">
       <p class="loading">よみこみ中…</p>
     </div>
@@ -64,14 +65,14 @@
       <p id="reward-note" class="note"></p>
       <div id="reward-choices"></div>
       <div id="reward-player" hidden>
-        <p class="timer">のこり <b id="reward-time">5:00</b></p>
+        <p class="timer">のこり <b id="reward-time">10:00</b></p>
         <div class="video-wrap"><iframe id="reward-frame" title="ごほうび動画" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
       </div>
     </div>
   </section>
 
   <section id="view-list" class="view" hidden>
-    <div class="card intro"><p class="note">ほかの日の問題にもチャレンジできます。えらぶと「きょうの1問」の画面で出ます。</p></div>
+    <div class="card intro"><p class="note">ほかの日の問題にもチャレンジできます。えらぶと「きょうの5問」の画面で出ます。</p></div>
     <div id="problem-list"></div>
   </section>
 
@@ -81,7 +82,7 @@
   </section>
 </main>
 
-<script src="config.js"></script>
-<script src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

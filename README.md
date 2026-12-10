@@ -14,10 +14,10 @@
 - `APP_PASSCODE` … サイトで使う合言葉（任意。設定すると判定時に必要）
 
 ## 出題の決まり方
-`docs/config.js` の `startDate` を1問目として、日本時間の日付ごとに順番に出題します（60問で一周）。
+`docs/config.js` の `startDate` を起点に、日本時間の日付ごとに5問ずつ順番に出題します（60問なら12日で一周）。
 
 ## ごほうび動画
-今日の問題に正解した日だけ、1日1回・5分だけ動画を見られます（時間はサーバーに記録するので、開き直しても延びません）。
+日本時間 20:50 までに5問（ちがう問題）正解した日だけ、1日1回・10分だけ動画を見られます（正解の時刻と視聴の開始時刻はサーバーに記録するので、端末の時計をずらしたり開き直したりしても変わりません）。
 - 見られる動画は `docs/config.js` の `rewardVideos` に並べます（YouTubeの動画ID、または再生リストID）
-- 時間を変えるときは、Supabase のシークレット `REWARD_SECONDS`（秒）を追加します。既定は300秒
+- 問題数・しめきり・時間は `supabase/functions/reward/index.ts` の `GOAL` / `DEADLINE` / `SECONDS` で決まります（表示用に `docs/config.js` の `dailyGoal` / `deadline` も合わせる）
 - 判定は Edge Function `supabase/functions/reward/`、記録は `rewards` テーブル
