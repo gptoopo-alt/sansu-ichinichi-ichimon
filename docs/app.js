@@ -28,11 +28,55 @@
     return r.json();
   }
 
-  function todaysProblem() {
+  // ---- きょうの5問としめきり ----
+  const GOAL = cfg.dailyGoal || 5;
+  const DEADLINE = cfg.deadline || "20:50"; // 日本時間
+  const deadlineAt = () => Date.parse(`${todayJST()}T${DEADLINE}:00+09:00`);
+  let solvedToday = new Set();  // きょう正解した問題（時刻に関係なく）
+  let solvedInTime = new Set(); // しめきりまでに正解した問題
+
+  // きょうの5問：日付ごとに5問ずつ順番に出す
+  function todaysSet() {
     const n = problems.length;
-    const idx = ((dayIndex(todayJST()) % n) + n) % n;
-    return problems[idx];
+    const start = dayIndex(todayJST()) * GOAL;
+    const set = [];
+    for (let k = 0; k < Math.min(GOAL, n); k++) set.push(problems[(((start + k) % n) + n) % n]);
+    return set;
   }
+  const isToday = (p) => todaysSet().some((x) => x.id === p.id);
+  // まだ正解していない、きょうの問題（ぜんぶ正解ずみなら1問目）
+  function todaysProblem() {
+    const set = todaysSet();
+    return set.find((p) => !solvedToday.has(p.id)) || set[0];
+  }
+
+  async function loadSolved() {
+    try {
+      const rows = await api(`/attempts?select=problem_id,created_at&study_date=eq.${todayJST()}&expression_ok=eq.true&answer_ok=eq.true`);
+      solvedToday = new Set(rows.map((r) => r.problem_id));
+      solvedInTime = new Set(rows.filter((r) => Date.parse(r.created_at) < deadlineAt()).map((r) => r.problem_id));
+    } catch {}
+    renderGoal();
+  }
+
+  function renderGoal() {
+    const done = Math.min(solvedInTime.size, GOAL);
+    const left = deadlineAt() - Date.now();
+    let msg;
+    if (done >= GOAL) msg = `<b>${GOAL}問クリア！</b>ごほうびが見られるよ 🎁`;
+    else if (left > 0) {
+      const mins = Math.ceil(left / 60000);
+      const rest = mins >= 60 ? `のこり ${Math.floor(mins / 60)}時間${mins % 60}分` : `のこり <b class="hurry">${mins}分</b>`;
+      msg = `あと <b>${GOAL - done}問</b>・しめきり ${DEADLINE}（${rest}）`;
+    } else msg = `${DEADLINE}をすぎたので、きょうのごほうびはなし。れんしゅうはできるよ`;
+    $("goal-card").innerHTML = `
+      <div class="goal-head">きょうの${GOAL}問 <span>${done} / ${GOAL}</span></div>
+      <div class="goal-dots" aria-hidden="true">${Array.from({ length: GOAL }, (_, i) => `<i class="${i < done ? "on" : ""}">${i < done ? "💮" : i + 1}</i>`).join("")}</div>
+      <p class="goal-msg">${msg}</p>`;
+    $("goal-card").classList.toggle("is-clear", done >= GOAL);
+    $("goal-card").classList.toggle("is-closed", done < GOAL && left <= 0);
+  }
+  setInterval(renderGoal, 30000);
 
   function gradeBadge(p) {
     return p.grade === 4
@@ -40,15 +84,16 @@
       : `<span class="badge">5年</span>`;
   }
 
-  function renderProblem(p, isToday) {
+  function renderProblem(p, today) {
     current = p;
+    const pos = todaysSet().findIndex((x) => x.id === p.id) + 1;
     $("problem-card").innerHTML = `
       <div class="q-head">
-        <span class="q-label">${isToday ? "きょうの もんだい" : `れんしゅう No.${p.no}`}</span>
+        <span class="q-label">${today ? `きょうの もんだい ${pos}問目${solvedToday.has(p.id) ? " 💮" : ""}` : `れんしゅう No.${p.no}`}</span>
       </div>
       <div class="badges">${gradeBadge(p)}<span class="badge unit">${esc(p.unit)}</span></div>
       <p class="question">${esc(p.question)}</p>
-      ${isToday ? "" : `<button class="btn ghost" id="back-today">きょうの1問にもどる</button>`}
+      ${today ? "" : `<button class="btn ghost" id="back-today">きょうの問題にもどる</button>`}
     `;
     const back = $("back-today");
     if (back) back.onclick = () => renderProblem(todaysProblem(), true);
@@ -210,7 +255,7 @@
     const tick = () => {
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       $("reward-time").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-      if (left <= 0) endReward("ごほうびの時間はおしまい。また明日、1問がんばろう！");
+      if (left <= 0) endReward(`ごほうびの時間はおしまい。また明日、${GOAL}問がんばろう！`);
     };
     clearInterval(rewardTimer);
     tick();
@@ -230,7 +275,7 @@
         else endReward("きょうのごほうびは見おわったよ。また明日！");
         return;
       }
-      $("reward-note").textContent = `正解のごほうび！見たい動画を1つえらんでね（${Math.round(st.seconds / 60)}分だけ・1日1回）`;
+      $("reward-note").textContent = `${st.goal || GOAL}問クリアのごほうび！見たい動画を1つえらんでね（${Math.round(st.seconds / 60)}分だけ・1日1回）`;
       $("reward-choices").innerHTML = list.map((v, i) => `
         <button class="choice" data-i="${i}">
           ${v.video ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(v.video)}/mqdefault.jpg" alt="">` : `<span class="icon">▶</span>`}
@@ -249,7 +294,7 @@
     } catch { card.hidden = true; }
   }
 
-  function showResult(d) {
+  async function showResult(d) {
     const box = $("result");
     box.hidden = false;
     box.classList.remove("is-ok", "is-retry", "is-unread");
@@ -283,11 +328,20 @@
       ${where ? `<div class="check-point">👀 見なおすところ<br><b>${esc(where)}</b></div>` : ""}
       <div class="feedback">${esc(d.feedback)}</div>
       ${all ? "" : `<button class="btn ghost" id="retry">もう一度書いて、撮りなおす</button>`}
+      <div id="next-slot"></div>
     `;
     const retry = $("retry");
     if (retry) retry.onclick = () => { resetAnswer(); window.scrollTo({ top: 0, behavior: "smooth" }); };
     box.scrollIntoView({ behavior: "smooth" });
-    if (all) refreshReward();
+    if (!all) return;
+    const solvedId = current.id;
+    await loadSolved();
+    const next = todaysSet().find((p) => !solvedToday.has(p.id));
+    if (next && $("next-slot") && current.id === solvedId) {
+      $("next-slot").innerHTML = `<button class="btn primary" id="next">つぎの問題へ ▶</button>`;
+      $("next").onclick = () => { renderProblem(next, true); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    }
+    refreshReward();
   }
 
   // もんだい一覧
@@ -297,18 +351,17 @@
       const rows = await api("/attempts?select=problem_id&expression_ok=eq.true&answer_ok=eq.true");
       done = new Set(rows.map((r) => r.problem_id));
     } catch {}
-    const today = todaysProblem();
     $("problem-list").innerHTML = problems.map((p) => `
-      <button class="card item${p.id === today.id ? " is-today" : ""}${done.has(p.id) ? " is-done" : ""}" data-id="${p.id}">
+      <button class="card item${isToday(p) ? " is-today" : ""}${done.has(p.id) ? " is-done" : ""}" data-id="${p.id}">
         ${done.has(p.id) ? `<span class="done-mark">💮</span>` : ""}
-        <div class="meta">No.${p.no} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${p.id === today.id ? "・きょうの問題" : ""}</div>
+        <div class="meta">No.${p.no} ${p.grade === 4 ? "4年ふくしゅう" : "5年"}・${esc(p.unit)}${isToday(p) ? "・きょうの問題" : ""}</div>
         <div class="q">${esc(p.question)}</div>
       </button>`).join("");
     $("problem-list").querySelectorAll(".item").forEach((el) => {
       el.onclick = () => {
         const p = problems.find((x) => x.id === Number(el.dataset.id));
         show("today");
-        renderProblem(p, p.id === today.id);
+        renderProblem(p, isToday(p));
         window.scrollTo({ top: 0 });
       };
     });
@@ -336,7 +389,7 @@
         <div class="s-rate"><span class="si" aria-hidden="true">🎯</span><b>${rows.length ? Math.round((exprOk / rows.length) * 100) : 0}</b>% 式が正しい</div>
       </div>`;
     if (!rows.length) {
-      $("history-list").innerHTML = `<div class="card"><p class="note">まだきろくがありません。きょうの1問にチャレンジしよう！</p></div>`;
+      $("history-list").innerHTML = `<div class="card"><p class="note">まだきろくがありません。きょうの問題にチャレンジしよう！</p></div>`;
       return;
     }
     $("history-list").innerHTML = rows.map((r) => {
@@ -365,6 +418,7 @@
       problems = allProblems.filter((p) => p.active);
       problems.forEach((p, i) => (p.no = i + 1));
       if (!problems.length) throw new Error("empty");
+      await loadSolved();
       renderProblem(todaysProblem(), true);
       refreshReward();
     } catch {

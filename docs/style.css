@@ -327,3 +327,20 @@ h2 { font-size: 18px; margin: 0 0 10px; }
   .writing .pencil { left: calc(50% - 15px); }
   .confetti { display: none; }
 }
+
+/* ===== きょうの5問・しめきり ===== */
+.goal { border: 3px solid var(--green); background: linear-gradient(180deg, var(--green-soft), var(--card) 120px); padding: 14px 18px; }
+.goal.is-clear { border-color: var(--yellow); background: linear-gradient(180deg, var(--yellow-soft), var(--card) 120px); }
+.goal.is-closed { border-color: var(--line); background: var(--card); }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 18px; }
+.goal-head span { font-size: 22px; color: var(--green); font-variant-numeric: tabular-nums; }
+.goal-dots { display: flex; gap: 8px; justify-content: center; margin: 10px 0 6px; }
+.goal-dots i {
+  font-style: normal; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; color: var(--sub); background: var(--card); border: 2px dashed var(--line);
+}
+.goal-dots i.on { border: 2px solid var(--yellow); background: var(--yellow-soft); font-size: 24px; }
+.goal-msg { margin: 0; text-align: center; font-size: 15px; color: var(--sub); }
+.goal-msg b { color: var(--ink); }
+.goal-msg .hurry { color: var(--ng); }
+#next-slot .btn { margin-top: 12px; }

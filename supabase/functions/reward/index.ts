@@ -1,5 +1,6 @@
 // ごほうび動画の「見てよいか」を管理する Edge Function。
-// - 今日の問題に正解した日だけ、1日1回、REWARD_SECONDS 秒（既定300秒）だけ見られる
+// - 日本時間の DEADLINE（20:50）までに GOAL 問（5問、ちがう問題）正解した日だけ、1日1回、SECONDS 秒（10分）見られる
+// - 正解した時刻はサーバーが記録した attempts.created_at で判定するので、端末の時計をずらしても通らない
 // - 開始時刻をサーバーに記録するので、ページを開き直しても時間は延びない
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
@@ -11,7 +12,9 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const SECONDS = Number(Deno.env.get("REWARD_SECONDS") ?? "300");
+const SECONDS = 600; // ごほうびの時間（10分）
+const GOAL = 5; // この数だけ、ちがう問題に正解する
+const DEADLINE = "20:50"; // 日本時間のしめきり
 const todayJST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
@@ -33,13 +36,19 @@ Deno.serve(async (req) => {
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const date = todayJST();
 
-  const { count } = await supabase
+  const deadlineAt = new Date(`${date}T${DEADLINE}:00+09:00`).getTime();
+  const { data: rows } = await supabase
     .from("attempts")
-    .select("id", { count: "exact", head: true })
+    .select("problem_id, created_at")
     .eq("study_date", date)
     .eq("expression_ok", true)
     .eq("answer_ok", true);
-  const eligible = (count ?? 0) > 0;
+  const solved = new Set((rows ?? []).map((r) => r.problem_id)).size;
+  const solvedInTime = new Set(
+    (rows ?? []).filter((r) => new Date(r.created_at).getTime() < deadlineAt).map((r) => r.problem_id),
+  ).size;
+  const eligible = solvedInTime >= GOAL;
+  const closed = !eligible && Date.now() >= deadlineAt; // しめきりをすぎて、きょうはもうもらえない
 
   const readClaim = async () => {
     const { data } = await supabase.from("rewards").select("video, started_at").eq("study_date", date).maybeSingle();
@@ -51,7 +60,7 @@ Deno.serve(async (req) => {
   let claim = await readClaim();
 
   if (body.action === "start") {
-    if (!eligible) return json({ error: "not_eligible", message: "きょうの問題に正解するとみられるよ" }, 403);
+    if (!eligible) return json({ error: "not_eligible", message: `${DEADLINE}までに${GOAL}問せいかいすると見られるよ` }, 403);
     if (!claim) {
       const video = String(body.video ?? "").slice(0, 100);
       if (!video) return json({ error: "bad_request" }, 400);
@@ -65,6 +74,11 @@ Deno.serve(async (req) => {
 
   return json({
     eligible,
+    closed,
+    solved,
+    solved_in_time: solvedInTime,
+    goal: GOAL,
+    deadline: DEADLINE,
     started: !!claim,
     video: claim?.video ?? null,
     remaining: claim ? remainingOf(claim.started_at) : SECONDS,
